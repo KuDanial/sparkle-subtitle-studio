@@ -35,6 +35,8 @@ const COLOR_PRESETS = {
 };
 const ANIM_NAMES = { jelly: 'Elastic Jelly', bounce: 'Elastic Bounce', pop: 'Pop Scale', slide: 'Slide Up' };
 const LANG_CODE = { en: 'en-US', ms: 'ms-MY', id: 'id-ID' };
+const LANG_VARIANTS = { en: ['en-US'], ms: ['ms-MY', 'ms'], id: ['id-ID'] }; // fallbacks if a locale is rejected
+const langVariant = { en: 0, ms: 0, id: 0 };
 const LANG_ORDER = ['ms', 'en']; // one language at a time; Malay is the default
 
 const load = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
@@ -208,7 +210,8 @@ function canonFiller(w) {
 }
 function splitWords(text) {
   text = applyDict(text.replace(LAUGH_RE, 'HAHAHA'));
-  return text.trim().split(/\s+/).filter(Boolean).flatMap((w) => {
+  // drop tokens with no letter/digit at all (e.g. "-----" the recognizer can emit for unclear audio)
+  return text.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).flatMap((w) => {
     const bare = w.replace(/[.,!?;:"'()…-]/g, '');
     if (FILLER.test(bare)) return P.showFillers ? [canonFiller(bare)] : [];
     return [w];
@@ -553,7 +556,8 @@ function startRec() {
   rec.continuous = true;
   rec.interimResults = true;
   rec.maxAlternatives = 1;
-  rec.lang = LANG_CODE[curLang];
+  const variants = LANG_VARIANTS[curLang] || [LANG_CODE[curLang]];
+  rec.lang = variants[langVariant[curLang] % variants.length];
   const mine = rec;
 
   rec.onresult = (e) => {
@@ -561,6 +565,7 @@ function startRec() {
     noSpeechCount = 0;
     det.lastResultAt = Date.now();
     segs = [];
+    console.log('[KSS raw]', rec && rec.lang, JSON.stringify(Array.from(e.results).map((r) => r[0].transcript)));
     for (let i = 0; i < e.results.length; i++) segs.push({ t: e.results[i][0].transcript, final: e.results[i].isFinal });
     for (let i = e.resultIndex; i < e.results.length; i++) {
       if (e.results[i].isFinal && !finalDone.has(i)) { finalDone.add(i); onFinal(i, e.results[i][0].transcript, e.results[i][0].confidence); }
@@ -576,8 +581,15 @@ function startRec() {
       toast('Microphone permission denied. Allow it in the address bar and try again.');
       stopMic();
     } else if (e.error === 'language-not-supported') {
-      toast(`${curLang.toUpperCase()} is not supported by this browser's recognizer.`);
-      rotateNext = true;
+      const vs = LANG_VARIANTS[curLang] || [];
+      if (langVariant[curLang] + 1 < vs.length) {
+        langVariant[curLang]++; // try the next locale code (e.g. ms-MY -> ms)
+      } else {
+        toast(`${curLang.toUpperCase()} is not supported by this browser's recognizer (tried ${vs.join(', ')}).`);
+        rotateNext = true;
+      }
+    } else if (e.error === 'audio-capture') {
+      toast('No microphone found or it is in use by another app. Check Windows Settings → Privacy → Microphone and the default input device.');
     } else if (e.error === 'network') {
       toast(navigator.brave
         ? 'Brave blocks the speech service. Open this page in Microsoft Edge or Google Chrome instead.'
@@ -755,6 +767,7 @@ $('#meterGain').addEventListener('input', (e) => { $('#meterGainOut').textConten
 async function startMic() {
   if (!SR) { toast('Speech recognition is not available. Use Chrome or Edge on desktop.'); return; }
   if (starting) return;
+  if (/firefox/i.test(navigator.userAgent)) toast('Firefox speech recognition is experimental and gives garbage for Malay. Use Microsoft Edge or Google Chrome.');
   starting = true;
   stopSim();
   let a = { meterStream: null, track: null };
