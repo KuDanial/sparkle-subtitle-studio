@@ -1,17 +1,17 @@
-<h1 align="center">Kinetic Subtitle Studio — Live Caption Overlay 🎙️</h1>
+<h1 align="center">Sparkle Subtitle Studio — Live Caption Overlay 🎙️</h1>
 
 <p align="center">
-  <img src="assets/logo.svg" alt="Kinetic Subtitle Studio logo" width="220">
+  <img src="assets/logo.svg" alt="Sparkle Subtitle Studio logo" width="220">
 </p>
 
 <p align="center">
-  <img src="assets/wordmark.svg" alt="Kinetic Subtitle Studio" width="640">
+  <img src="assets/wordmark.svg" alt="Sparkle Subtitle Studio" width="640">
 </p>
 
-> **Kinetic Subtitle Studio** turns your speech into animated, word-by-word captions in real time, with a clean transparent overlay for **OBS Studio** and **TikTok Live Studio**. It is Malay-first, built for creators who talk in Bahasa Melayu and slang, with zero dependencies and no build step.
+> **Sparkle Subtitle Studio** turns your speech into animated, word-by-word captions in real time, with a clean transparent overlay for **OBS Studio**. It is Malay-first, built for creators who talk in Bahasa Melayu and slang, with zero dependencies and no build step.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.0-22d3ee?style=flat-square" alt="Version 1.2.0">
+  <img src="https://img.shields.io/badge/Version-1.3.0-22d3ee?style=flat-square" alt="Version 1.3.0">
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A516-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 16+">
   <img src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="Vanilla JavaScript">
   <img src="https://img.shields.io/badge/Web%20Speech-API-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Web Speech API">
@@ -23,8 +23,9 @@
 
 ## ✨ Features
 
-- **Real-time kinetic captions** — each spoken word pops in with *Elastic Jelly*, *Elastic Bounce*, *Pop Scale* or *Slide Up* animations.
-- **Four display styles** — *Sticker Box*, *Highlight Stabilo*, *Karaoke Color* and *Outline Pop*.
+- **Seven entry animations with motion blur** — *Elastic Jelly*, *Elastic Bounce*, *Pop Scale*, *Slide Up*, *Whip Pan*, *Cinematic Push-in* and *3D Flip*. A Motion-blur slider adds directional blur that fades as each word settles.
+- **Six 3D display styles** — *Chiseled Bevel 3D*, *Perspective Prism*, *Glossy Balloon Pop*, *3D Keycap Block*, *3D Cinematic Depth* and *Viral Depth Pop* (plus the four classic styles).
+- **Dual subtitle** — Malay as the big main line, a live English (or Indonesian) translation underneath.
 - **Malay-first recognition** — Bahasa Melayu by default, English on demand, so Malay is not mis-heard as English.
 - **Slang & correction dictionary** — fix what the recogniser gets wrong, e.g. `kau orang=korang`, `taip taip=tap tap`.
 - **Fillers & laughter** — shows `uhhh` / `eee`, and detects laughter as `HAHAHA` from the audio itself *(experimental, microphone only)*.
@@ -36,14 +37,12 @@
 
 ## 🚀 Quick Start
 
-```bash
-node server.js
-```
+Double-click **`start.bat`** (starts the server and opens the dashboard in Edge/Chrome). Or run `node server.js` yourself.
 
 | What | URL |
 | --- | --- |
 | Dashboard | `http://localhost:3000/` |
-| OBS overlay | `http://localhost:3000/?overlay=true` |
+| OBS overlay | `http://localhost:3000/overlay` |
 
 1. Open the dashboard in **Microsoft Edge** or **Google Chrome** (not Brave — it blocks the speech service).
 2. Press **START MIC** and allow the microphone.
@@ -51,7 +50,7 @@ node server.js
 
 No `npm install` is needed. Keep the server and the dashboard tab running while you stream.
 
-## 📺 OBS / TikTok Live Studio Setup
+## 📺 OBS Setup
 
 1. In OBS add a **Browser** source and paste the overlay link.
 2. Set the size to **1920×1080** (or **1080×1920** for vertical streams). The background is transparent automatically.
@@ -85,6 +84,7 @@ No `npm install` is needed. Keep the server and the dashboard tab running while 
 ├── styles.css     # UI and caption styles
 ├── app.js         # recognition, captions, controls, sync
 ├── server.js      # static server + event relay (SSE)
+├── start.bat      # one-click launcher (Windows)
 ├── icon.svg       # app / favicon
 └── assets/        # README logo and wordmark
 ```

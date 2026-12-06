@@ -179,7 +179,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 }
 .w.caps { text-transform: uppercase; }
 
-/* display styles */
+/* ===== classic display styles ===== */
 .d-sticker .w { background: var(--bc); padding: .06em .32em; border-radius: .28em; box-shadow: 0 calc(var(--depth) * var(--scale) * 1px) 0 rgba(0,0,0,.55), inset 0 0 0 .05em rgba(255,255,255,.1); text-shadow: none; }
 .d-sticker .w.on.hl { background: var(--hl); color: #101214; -webkit-text-stroke-color: transparent; box-shadow: 0 calc(var(--depth) * var(--scale) * 1px) 0 rgba(0,0,0,.6), 0 0 .7em color-mix(in srgb, var(--hl) 65%, transparent); }
 .d-stabilo .w.on.hl { background: var(--hl); color: #000; -webkit-text-stroke-color: transparent; border-radius: .22em; padding: 0 .28em; box-shadow: .07em .07em 0 #000, 0 0 0 .06em #111; text-shadow: none; }
@@ -187,34 +187,132 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 .d-outline .w { -webkit-text-stroke-width: calc(max(var(--sw), 5) * 1.4 * var(--scale) * 1px); text-shadow: 0 calc(var(--depth) * 1.6 * var(--scale) * 1px) 0 #000, 0 calc(var(--depth) * 2.4 * var(--scale) * 1px) calc(var(--depth) * 1.5 * var(--scale) * 1px) rgba(0,0,0,.7); }
 .d-outline .w.on.hl { color: var(--hl); }
 
-/* low-RAM / safe-OBS: no blur, glow, or layered shadows */
-.cap-box.lite .w { text-shadow: none !important; box-shadow: none !important; filter: none !important; }
-.cap-box.lite.d-outline .w { text-shadow: 0 calc(var(--depth) * var(--scale) * 1px) 0 #000 !important; }
+/* ===== layered 3D styles =====
+   ::before = outline + extrusion + shadow stack (text-shadow list built in app.js as --back)
+   ::after  = gradient "face" (bevel / prism / cinema); viral & the box styles use the word itself */
+.d-bevel .w, .d-prism .w, .d-cinema .w, .d-viral .w { isolation: isolate; text-shadow: none; paint-order: normal; -webkit-text-stroke: 0; }
+.d-bevel .w::before, .d-prism .w::before, .d-cinema .w::before, .d-viral .w::before {
+  content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; white-space: nowrap; pointer-events: none;
+  color: var(--oc, #000); -webkit-text-stroke: 0; text-shadow: var(--back), 0 0 0 transparent;
+  transition: text-shadow .18s ease-out;
+}
+.d-bevel .w.on.hl::before, .d-prism .w.on.hl::before, .d-cinema .w.on.hl::before, .d-viral .w.on.hl::before {
+  text-shadow: var(--back), 0 0 .5em color-mix(in srgb, var(--hl) 85%, transparent);
+}
+.d-bevel .w, .d-prism .w, .d-cinema .w { color: transparent; }
+.d-bevel .w::after, .d-prism .w::after, .d-cinema .w::after {
+  content: attr(data-t); position: absolute; left: 0; top: 0; z-index: 1; white-space: nowrap; pointer-events: none;
+  color: transparent; text-shadow: none; -webkit-background-clip: text; background-clip: text;
+}
 
-/* animations (applied only to newly added words) */
-.w.new { animation-duration: .5s; animation-fill-mode: both; }
-.a-jelly .w.new { animation-name: jelly; animation-duration: .6s; }
-.a-bounce .w.new { animation-name: bounceDrop; animation-duration: .65s; }
-.a-pop .w.new { animation-name: popScale; animation-duration: .18s; animation-timing-function: cubic-bezier(.2,.9,.3,1.2); }
-.a-slide .w.new { animation-name: slideUp; animation-duration: .35s; animation-timing-function: ease-out; }
-@keyframes jelly {
-  0% { transform: scale(.2, .2); opacity: 0; }
-  35% { transform: scale(1.35, .75); opacity: 1; }
-  55% { transform: scale(.88, 1.15); }
-  75% { transform: scale(1.06, .96); }
-  100% { transform: scale(1, 1); }
+/* 1 — Chiseled Bevel 3D: chrome face with a crease line, light rim, steel extrusion */
+.d-bevel .w::after {
+  background-image: linear-gradient(180deg,
+    #fff 0%, color-mix(in srgb, var(--tcs) 88%, #fff) 40%,
+    color-mix(in srgb, var(--tcs) 45%, #6f7a8c) 49%, color-mix(in srgb, var(--tcs) 55%, #c4ccd9) 52%,
+    color-mix(in srgb, var(--tcs) 80%, #aeb7c6) 70%, color-mix(in srgb, var(--tcs) 60%, #7c879a) 100%);
+  -webkit-text-stroke: .028em rgba(255,255,255,.55);
 }
-@keyframes bounceDrop {
-  0% { transform: translateY(-1.4em); opacity: 0; }
-  45% { transform: translateY(0); opacity: 1; }
-  62% { transform: translateY(-.32em); }
-  80% { transform: translateY(0); }
-  90% { transform: translateY(-.1em); }
-  100% { transform: translateY(0); }
+.d-bevel .w.on.hl::after {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--hl) 25%, #fff) 0%, color-mix(in srgb, var(--hl) 80%, #fff) 30%, var(--hl) 46%,
+    color-mix(in srgb, var(--hl) 62%, #000) 50%, color-mix(in srgb, var(--hl) 92%, #fff) 54%,
+    var(--hl) 75%, color-mix(in srgb, var(--hl) 72%, #000) 100%);
+  -webkit-text-stroke-color: rgba(255,255,255,.7);
 }
-@keyframes popScale { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-@keyframes slideUp { 0% { transform: translateY(.7em); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .w.new { animation-duration: .01s !important; } }
+
+/* 2 — Perspective Prism: faceted two-tone face, extruded block, tilted in 3D */
+.d-prism .cap-main { transform: perspective(900px) rotateX(16deg) rotateY(-8deg); transform-origin: 50% 60%; }
+.d-prism.a-flip .cap-main { transform: perspective(900px) rotateX(16deg) rotateY(-8deg); }
+.d-prism .w::after {
+  background-image: linear-gradient(100deg, #fff 0 46%, color-mix(in srgb, var(--tcs) 62%, var(--hl)) 46% 100%);
+  -webkit-text-stroke: .02em rgba(255,255,255,.45);
+}
+.d-prism .w.on.hl::after {
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--hl) 35%, #fff) 0 46%, var(--hl) 46% 100%);
+}
+
+/* 3 — Glossy Balloon Pop: inflated glossy bubble per word */
+.d-balloon .w {
+  --bal: var(--bcs);
+  padding: .02em .44em .1em; border-radius: 999px; isolation: isolate;
+  color: var(--tc); text-shadow: 0 .05em 0 rgba(0,0,0,.35);
+  -webkit-text-stroke: calc(var(--sw) * var(--scale) * 1px) var(--sc); paint-order: stroke fill;
+  background: radial-gradient(120% 150% at 30% 12%, color-mix(in srgb, var(--bal) 50%, #fff) 0, var(--bal) 40%, color-mix(in srgb, var(--bal) 62%, #000) 100%);
+  box-shadow: inset 0 -.13em .24em rgba(0,0,0,.38), inset 0 .1em .16em rgba(255,255,255,.4),
+    0 calc(var(--depth) * var(--scale) * 1.1px) calc(var(--depth) * var(--scale) * 1.6px) rgba(0,0,0,.45);
+  scale: 1; transition: scale .22s cubic-bezier(.3,1.7,.5,1), background .15s, color .15s;
+}
+.d-balloon .w::after {
+  content: ""; position: absolute; left: 13%; top: 9%; width: 38%; height: 30%; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,0)); transform: rotate(-9deg);
+}
+.d-balloon .w.on.hl { --bal: var(--hl); color: #101214; -webkit-text-stroke-color: transparent; scale: 1.1; z-index: 2; }
+
+/* 4 — 3D Keycap Block: each word is a physical key that presses down when spoken */
+.d-keycap .cap-line { gap: .32em; margin: .14em 0 .26em; }
+.d-keycap .w {
+  --key: var(--bcs);
+  padding: .1em .38em .14em; border-radius: .24em; color: var(--tc); text-shadow: 0 .04em 0 rgba(0,0,0,.45);
+  -webkit-text-stroke: calc(var(--sw) * var(--scale) * 1px) var(--sc); paint-order: stroke fill;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--key) 62%, #fff) 0%, var(--key) 45%, color-mix(in srgb, var(--key) 84%, #000) 100%);
+  border: .04em solid rgba(255,255,255,.2);
+  box-shadow: inset 0 .06em 0 rgba(255,255,255,.4), inset 0 -.08em .12em rgba(0,0,0,.28),
+    0 .05em 0 color-mix(in srgb, var(--key) 55%, #000), 0 .1em 0 color-mix(in srgb, var(--key) 45%, #000),
+    0 .15em 0 color-mix(in srgb, var(--key) 36%, #000), 0 .2em 0 #06080b,
+    0 calc(.26em + var(--depth) * var(--scale) * .02px) .38em rgba(0,0,0,.55);
+  translate: 0 0; transition: translate .12s ease-out, background .12s, color .12s, box-shadow .12s;
+}
+.d-keycap .w::after {
+  content: ""; position: absolute; inset: .07em .1em auto .1em; height: 34%; border-radius: .2em .2em .6em .6em; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0));
+}
+.d-keycap .w.on.hl {
+  --key: var(--hl); color: #101214; -webkit-text-stroke-color: transparent; translate: 0 .13em; text-shadow: 0 .04em 0 rgba(255,255,255,.35);
+  box-shadow: inset 0 .05em 0 rgba(255,255,255,.45), inset 0 -.06em .1em rgba(0,0,0,.22),
+    0 .04em 0 color-mix(in srgb, var(--key) 50%, #000), 0 .07em 0 #06080b, 0 .1em .18em rgba(0,0,0,.5),
+    0 0 .8em color-mix(in srgb, var(--hl) 55%, transparent);
+}
+
+/* 5 — 3D Cinematic Depth: gold title face, long receding extrusion, depth-of-field on idle words */
+.d-cinema .cap-main { transform: perspective(1100px) rotateX(10deg); transform-origin: 50% 70%; }
+.d-cinema .w { letter-spacing: .035em; scale: .95; opacity: .72; transition: scale .35s ease-out, opacity .3s; }
+.d-cinema .w::after {
+  background-image: linear-gradient(180deg, #fffbe8 0%, #f4dc9a 38%, #c9973a 52%, #f0cf7c 62%, #9a6b1d 100%);
+  -webkit-text-stroke: .02em rgba(255,244,205,.5);
+}
+.d-cinema .w.on.hl { scale: 1.04; opacity: 1; }
+.d-cinema .w.on.hl::after {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--hl) 30%, #fff) 0%, color-mix(in srgb, var(--hl) 85%, #fff) 36%, var(--hl) 50%, color-mix(in srgb, var(--hl) 85%, #fff) 60%, color-mix(in srgb, var(--hl) 60%, #000) 100%);
+}
+
+/* 6 — Viral Depth Pop: fat outline, hard offset shadow, active word jumps, alternating tilt */
+.d-viral .w { color: var(--tc); letter-spacing: .01em; rotate: 0deg; scale: 1; transition: scale .2s cubic-bezier(.3,1.7,.5,1), rotate .2s cubic-bezier(.3,1.7,.5,1), color .1s; }
+.d-viral .w:nth-child(odd) { rotate: -1.8deg; }
+.d-viral .w:nth-child(even) { rotate: 1.4deg; }
+.d-viral .w.on.hl { color: var(--hl); scale: 1.16; rotate: -3deg; z-index: 2; }
+
+/* low-RAM / safe-OBS */
+.cap-box.lite.d-sticker .w, .cap-box.lite.d-stabilo .w, .cap-box.lite.d-karaoke .w, .cap-box.lite.d-outline .w { text-shadow: none !important; box-shadow: none !important; }
+.cap-box.lite.d-outline .w { text-shadow: 0 calc(var(--depth) * var(--scale) * 1px) 0 #000 !important; }
+.cap-box.lite .w.on.hl::before { text-shadow: var(--back) !important; }
+.cap-box.lite.d-balloon .w, .cap-box.lite.d-keycap .w { box-shadow: inset 0 -.1em .16em rgba(0,0,0,.3), 0 .12em 0 rgba(0,0,0,.6) !important; }
+
+/* dual subtitle (second language) */
+.cap-main { position: relative; }
+.cap-sub { display: flex; justify-content: var(--just); width: 0; min-width: 100%; margin-top: .22em; pointer-events: none; }
+.cap-sub[hidden] { display: none; }
+.cap-sub span {
+  display: block; white-space: nowrap; font-size: calc(var(--subsize, 55) * 1%); font-weight: 700; line-height: 1.2; letter-spacing: .01em;
+  color: var(--subc, #fff); -webkit-text-stroke: calc(var(--scale) * 6px) #000; paint-order: stroke fill;
+  text-shadow: 0 .06em .1em rgba(0,0,0,.55);
+}
+.cap-box.lite .cap-sub span { text-shadow: none; }
+
+/* word base transitions (smooth highlight hand-off) */
+.w { transition: color .14s, background-color .14s; }
+
+/* entry animations are driven by the Web Animations API in app.js (motion blur needs per-frame filters) */
 
 /* ---------------- input deck ---------------- */
 .deck { border-color: color-mix(in srgb, var(--acc) 22%, var(--line)); }
@@ -256,3 +354,6 @@ html.overlay-mode #app, html.overlay-mode #toast, html.overlay-mode dialog { dis
 html.overlay-mode #overlayStage { display: block; position: fixed; inset: 0; background: transparent; }
 html.overlay-mode .cap-box { cursor: default; pointer-events: none; max-width: 96%; }
 html.overlay-mode .cap-box.placeholder { display: none; }
+.colors.one { grid-template-columns: 1fr; }
+.d-viral .cap-line, .d-bevel .cap-line, .d-prism .cap-line, .d-cinema .cap-line { gap: .3em; }
+.d-viral .cap-line { gap: .4em; }

@@ -1,7 +1,7 @@
-// Kinetic Subtitle Studio - zero-dependency local server.
+// Sparkle Subtitle Studio - zero-dependency local server.
 // Serves static files and relays live events (settings + captions) from the
-// dashboard to any overlay via Server-Sent Events. This is what makes OBS /
-// TikTok Live Studio browser sources work (they run in a separate process, so
+// dashboard to any overlay via Server-Sent Events. This is what makes
+// OBS browser sources work (they run in a separate process, so
 // BroadcastChannel/localStorage cannot reach them).
 const http = require('http');
 const fs = require('fs');
@@ -26,7 +26,7 @@ function broadcast(msg) {
   for (const res of clients) res.write(line);
 }
 
-const server = http.createServer((req, res) => {
+const handler = (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
   if (req.method === 'GET' && url.pathname === '/api/stream') {
@@ -66,7 +66,9 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'GET') {
-    const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    // clean URLs for browser sources that reject query strings
+    if (url.pathname === '/overlay/') { res.writeHead(301, { Location: url.pathname.slice(0, -1) }).end(); return; }
+    const name = (url.pathname === '/' || url.pathname === '/overlay') ? 'index.html' : url.pathname.slice(1);
     if (!PUBLIC.has(name)) { res.writeHead(404).end('Not found'); return; }
     fs.readFile(path.join(ROOT, name), (err, data) => {
       if (err) { res.writeHead(404).end('Not found'); return; }
@@ -80,10 +82,12 @@ const server = http.createServer((req, res) => {
   }
 
   res.writeHead(405).end();
+};
+
+const server = http.createServer(handler);
+server.listen(PORT, HOST, () => {
+  console.log(`Sparkle Subtitle Studio v1.3.0`);
+  console.log(`  Dashboard      : http://localhost:${PORT}/`);
+  console.log(`  OBS overlay    : http://localhost:${PORT}/overlay`);
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`Kinetic Subtitle Studio v1.2.0`);
-  console.log(`  Dashboard : http://localhost:${PORT}/`);
-  console.log(`  OBS overlay: http://localhost:${PORT}/?overlay=true`);
-});

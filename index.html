@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kinetic Subtitle Studio v1.2.0</title>
+<title>Sparkle Subtitle Studio v1.3.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Comic+Neue:wght@400;700&family=Fredoka:wght@400;600;700&family=Montserrat:wght@400;700;800;900&display=swap" rel="stylesheet">
@@ -13,8 +13,9 @@
 <script>
   // Decide mode before first paint so the overlay never flashes UI.
   (function () {
-    var p = new URLSearchParams(location.search).get('overlay');
-    if (p === 'true' || p === '1') document.documentElement.classList.add('overlay-mode');
+    var q = new URLSearchParams(location.search), p = q.get('overlay');
+    var path = location.pathname.replace(/\/+$/, '');
+    if (p === 'true' || p === '1' || path === '/overlay') document.documentElement.classList.add('overlay-mode');
   })();
 </script>
 </head>
@@ -28,7 +29,7 @@
     <div class="brand">
       <img class="brand-icon" src="icon.svg" alt="" width="42" height="42">
       <div>
-        <div class="brand-title">KINETIC <span>Subtitle Studio</span> <em>v1.2.0</em></div>
+        <div class="brand-title">SPARKLE <span>Subtitle Studio</span> <em>v1.3.0</em></div>
         <div class="statusline">
           <span class="live-dot"></span><b>PROGRAM OUTPUT</b>
           <span class="sep">|</span> Font: <b id="stFont">—</b>
@@ -99,15 +100,31 @@
             <option value="jelly">Elastic Jelly</option>
             <option value="bounce">Elastic Bounce</option>
             <option value="pop">Pop Scale</option>
-            <option value="slide">Slide Up</option>
+            <option value="slide">Slide Up (blur)</option>
+            <option value="whip">Whip Pan (blur)</option>
+            <option value="zoom">Cinematic Push-in</option>
+            <option value="flip">3D Flip Up</option>
           </select>
+
+          <label class="lbl">Motion blur <output data-out="motionBlur"></output></label>
+          <input type="range" data-key="motionBlur" min="0" max="100" step="5">
 
           <label class="lbl">Display Style</label>
           <select data-key="display">
-            <option value="sticker">Sticker Box</option>
-            <option value="stabilo">Highlight Stabilo</option>
-            <option value="karaoke">Karaoke Color</option>
-            <option value="outline">Outline Pop</option>
+            <optgroup label="3D styles">
+              <option value="bevel">Chiseled Bevel 3D</option>
+              <option value="prism">Perspective Prism</option>
+              <option value="balloon">Glossy Balloon Pop</option>
+              <option value="keycap">3D Keycap Block</option>
+              <option value="cinema">3D Cinematic Depth</option>
+              <option value="viral">Viral Depth Pop</option>
+            </optgroup>
+            <optgroup label="Classic">
+              <option value="sticker">Sticker Box</option>
+              <option value="stabilo">Highlight Stabilo</option>
+              <option value="karaoke">Karaoke Color</option>
+              <option value="outline">Outline Pop</option>
+            </optgroup>
           </select>
 
           <label class="lbl">Text Alignment</label>
@@ -131,6 +148,14 @@
             <button class="chip toggle" data-toggle="hl">Highlight</button>
             <button class="chip toggle" data-toggle="caps">CAPS</button>
             <button class="chip toggle" data-toggle="strokeOn">Stroke</button>
+          </div>
+
+          <div class="subpanel">
+            <div class="sub-title">DUAL SUBTITLE (MAIN + TRANSLATION)</div>
+            <label class="switch-row"><span>Show 2nd-language line</span><input type="checkbox" data-key="dual" class="switch"></label>
+            <label class="lbl">Second line size <output data-out="subSize"></output></label>
+            <input type="range" data-key="subSize" min="30" max="90" step="1">
+            <div class="colors one"><label>Second line color<input type="color" data-key="subColor"></label></div>
           </div>
         </div>
 
@@ -213,7 +238,7 @@
               <input type="text" id="overlayUrl" readonly>
               <button class="chip accent" id="copyUrlBtn">Copy</button>
             </div>
-            <div class="hint">OBS → Sources → Browser → paste link, set 1920×1080, Custom CSS empty. Keep this dashboard tab open.</div>
+            <div class="hint">OBS → Sources → Browser → paste the first link, 1920×1080, Custom CSS empty.</div>
           </div>
         </div>
 
@@ -264,11 +289,12 @@
         <label class="switch-row"><span>Detect laughter (HAHAHA)</span><input type="checkbox" id="detLaugh" class="switch" autocomplete="off" checked></label>
         <label class="switch-row"><span>Detect "uhhh" hold sounds</span><input type="checkbox" id="detUhh" class="switch" autocomplete="off" checked></label>
         <div class="hint">Laughter and "uhhh" are found from the audio itself (experimental), because the speech service usually drops them.</div>
-        <label class="switch-row"><span>Auto Translate (Malay → …)</span><input type="checkbox" id="autoTranslate" class="switch"></label>
+        <label class="switch-row"><span>Dual subtitle (Melayu + translation)</span><input type="checkbox" data-key="dual" class="switch"></label>
         <div class="row gap" id="translateTarget" hidden>
-          <span class="mini-lbl">Translate to</span>
-          <select id="translateTo"><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="id">Bahasa Indonesia</option></select>
+          <span class="mini-lbl">2nd line</span>
+          <select id="translateTo"><option value="en">English</option><option value="id">Bahasa Indonesia</option><option value="ms">Bahasa Melayu</option></select>
         </div>
+        <div class="hint" id="subHint" hidden>Main line = what you say (Malay). Second line = live translation, sent to Google Translate (or Chrome's built-in translator when available).</div>
 
         <label class="lbl">Auto-Clear after silence <output id="clearOut">3.0s</output></label>
         <input type="range" id="autoClear" min="0.5" max="10" step="0.1" value="3">
@@ -298,7 +324,7 @@
 <div id="toast" class="toast" role="status"></div>
 
 <dialog id="helpDlg">
-  <h3>Kinetic Subtitle Studio — quick help</h3>
+  <h3>Sparkle Subtitle Studio — quick help</h3>
   <ol>
     <li>Use <b>Chrome</b> or <b>Edge</b> (Web Speech API). Click <b>START MIC</b> and allow the microphone.</li>
     <li>Style the captions; drag the box in the preview to place it.</li>

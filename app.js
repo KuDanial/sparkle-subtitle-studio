@@ -1,4 +1,4 @@
-/* Kinetic Subtitle Studio v1.2.0 — vanilla JS, no build step. */
+/* Sparkle Subtitle Studio v1.3.0 — vanilla JS, no build step. */
 (() => {
 'use strict';
 
@@ -10,17 +10,24 @@ const REF_W = 1280; // size slider is in px at a 1280-wide stage; scaled for oth
 /* ------------------------------------------------------------------ settings */
 // S = style settings (synced to overlay). P = dashboard-only preferences.
 const DEFAULTS = {
-  anim: 'jelly', display: 'sticker', align: 'center', maxWords: 5, lines: 2,
+  anim: 'jelly', display: 'bevel', align: 'center', maxWords: 4, lines: 2,
   hl: true, caps: false, strokeOn: false,
-  font: 'Bangers', localFont: '', size: 48, weight: 800, strokeWidth: 4, depth: 4,
-  textColor: '#ffffff', highlightColor: '#b6f23c', strokeColor: '#000000', boxColor: '#14161a',
+  font: 'Montserrat', localFont: '', size: 52, weight: 900, strokeWidth: 4, depth: 6,
+  textColor: '#ffffff', highlightColor: '#ffd21a', strokeColor: '#000000', boxColor: '#14161a',
   textAlpha: 100, boxAlpha: 85, strokeAlpha: 100,
+  motionBlur: 60, dual: false, subSize: 52, subColor: '#ffffff',
   x: 50, y: 78, lowRam: false, safeObs: true,
 };
-const PREF_DEFAULTS = { bg: 'alpha', freePos: true, accent: '#22d3ee', langs: ['ms'], showFillers: true, detectLaugh: true, detectUhh: true, autoTranslate: false, translateTo: 'en', autoClear: 3, dict: '' };
+const PREF_DEFAULTS = { bg: 'alpha', freePos: true, accent: '#22d3ee', langs: ['ms'], showFillers: true, detectLaugh: true, detectUhh: true, translateTo: 'en', autoClear: 3, dict: '' };
 const PRESET_EXCLUDE = ['x', 'y', 'lowRam', 'safeObs'];
 
 const BUILTIN_PRESETS = [
+  { name: 'Chrome Bevel (Yellow)', s: { display: 'bevel', anim: 'jelly', font: 'Montserrat', weight: 900, highlightColor: '#ffd21a', textColor: '#ffffff', strokeOn: false, size: 52, depth: 6 } },
+  { name: 'Viral Pop (Lime)', s: { display: 'viral', anim: 'bounce', font: 'Montserrat', weight: 900, highlightColor: '#b6f23c', textColor: '#ffffff', strokeOn: true, strokeWidth: 6, size: 54, depth: 8, caps: true } },
+  { name: 'Balloon Pink', s: { display: 'balloon', anim: 'pop', font: 'Fredoka', weight: 700, highlightColor: '#ffd21a', textColor: '#ffffff', boxColor: '#ff3d8b', boxAlpha: 100, strokeOn: true, strokeWidth: 3, strokeColor: '#7a0f3f', size: 50, depth: 5 } },
+  { name: '3D Keycap (Cyan)', s: { display: 'keycap', anim: 'slide', font: 'Montserrat', weight: 800, highlightColor: '#22d3ee', textColor: '#ffffff', boxColor: '#2b3242', boxAlpha: 100, strokeOn: false, size: 46, depth: 6 } },
+  { name: 'Cinematic Gold', s: { display: 'cinema', anim: 'zoom', font: 'Anton', weight: 700, highlightColor: '#ffcf4a', textColor: '#ffffff', strokeOn: false, size: 58, depth: 8, caps: true } },
+  { name: 'Prism Neon', s: { display: 'prism', anim: 'whip', font: 'Montserrat', weight: 900, highlightColor: '#f472b6', textColor: '#ffffff', strokeOn: false, size: 52, depth: 7 } },
   { name: 'Sticker Pop (Lime)', s: { display: 'sticker', anim: 'jelly', font: 'Bangers', weight: 800, highlightColor: '#b6f23c', strokeOn: false, size: 48, depth: 4 } },
   { name: 'Stabilo Yellow', s: { display: 'stabilo', anim: 'pop', font: 'Montserrat', weight: 900, highlightColor: '#facc15', textColor: '#ffffff', strokeOn: true, strokeWidth: 6, size: 44, depth: 3 } },
   { name: 'Comic Outline', s: { display: 'outline', anim: 'bounce', font: 'Bangers', weight: 800, highlightColor: '#facc15', textColor: '#ffffff', strokeOn: true, strokeWidth: 6, size: 56, depth: 6 } },
@@ -33,7 +40,7 @@ const COLOR_PRESETS = {
   pink: { textColor: '#ffffff', highlightColor: '#f472b6', strokeColor: '#2a0a1a', boxColor: '#1a0a12' },
   mono: { textColor: '#ffffff', highlightColor: '#ffffff', strokeColor: '#000000', boxColor: '#000000' },
 };
-const ANIM_NAMES = { jelly: 'Elastic Jelly', bounce: 'Elastic Bounce', pop: 'Pop Scale', slide: 'Slide Up' };
+const ANIM_NAMES = { jelly: 'Elastic Jelly', bounce: 'Elastic Bounce', pop: 'Pop Scale', slide: 'Slide Up', whip: 'Whip Pan', zoom: 'Push-in', flip: '3D Flip' };
 const LANG_CODE = { en: 'en-US', ms: 'ms-MY', id: 'id-ID' };
 const LANG_VARIANTS = { en: ['en-US'], ms: ['ms-MY', 'ms'], id: ['id-ID'] }; // fallbacks if a locale is rejected
 const langVariant = { en: 0, ms: 0, id: 0 };
@@ -52,13 +59,18 @@ const DEFAULT_DICT = [
   'tak apa=takpa', 'tidak apa=takpa',
   'taip taip=tap tap', 'tak tak=tap tap', 'tab tab=tap tap',
 ].join('\n');
-if (P.v !== 4) { P.showFillers = true; P.detectLaugh = true; P.detectUhh = true; P.dict = DEFAULT_DICT + (P.dict ? '\n' + P.dict : ''); P.v = 4; save('kss.prefs', P); }
+if (P.v !== 5) { if (P.v !== 4) { P.showFillers = true; P.detectLaugh = true; P.detectUhh = true; P.dict = DEFAULT_DICT + (P.dict ? '\n' + P.dict : ''); } P.v = 5; save('kss.prefs', P); }
 
 /* ------------------------------------------------------------------ elements */
 const capBox = $('#capBox');
 const canvas = $('#canvas');
 const stage = $('#overlayStage');
 if (OVERLAY) stage.appendChild(capBox);
+const mainEl = document.createElement('div'); mainEl.className = 'cap-main';
+const subEl = document.createElement('div'); subEl.className = 'cap-sub'; subEl.hidden = true;
+const subTxt = document.createElement('span'); subEl.appendChild(subTxt);
+capBox.append(mainEl, subEl);
+const REDUCED = false; // broadcast tool: captions always animate, regardless of the OS reduced-motion setting
 
 /* ------------------------------------------------------------------ transport */
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('kss-v1') : null;
@@ -88,26 +100,67 @@ function rgba(hex, a) {
   const n = parseInt(String(hex).replace('#', ''), 16) || 0;
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a / 100})`;
 }
+const rgbOf = (hex) => { const n = parseInt(String(hex).replace('#', ''), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const mixc = (a, b, t, al = 1) => { const A = rgbOf(a), B = rgbOf(b); return `rgba(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')},${al})`; };
+const hexMix = (a, b, t) => '#' + rgbOf(a).map((v, i) => Math.round(v + (rgbOf(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
 let isEmpty = true;
+
+/* text-shadow list for the ::before layer of the 3D styles: outline ring + extrusion + drop shadow */
+function backStack(sc, lite) {
+  const k = S.display, d = Math.max(0, S.depth);
+  if (!['bevel', 'prism', 'cinema', 'viral'].includes(k)) return 'none';
+  const oc = rgba(S.strokeColor, S.strokeAlpha);
+  const r = Math.max(1, (S.strokeOn ? S.strokeWidth : 4) * sc * (k === 'viral' ? 0.85 : 0.6));
+  const n = lite ? 8 : 12, out = [];
+  for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; out.push(`${(Math.cos(t) * r).toFixed(2)}px ${(Math.sin(t) * r).toFixed(2)}px 0 ${oc}`); }
+  const hl = S.highlightColor;
+  if (k === 'bevel') {
+    const m = Math.max(1, Math.round(d * 1.3 * sc)) + Math.round(r);
+    for (let i = 1; i <= m; i++) out.push(`0 ${i}px 0 ${mixc('#5d6575', '#0d1017', i / m)}`);
+    if (!lite) out.push(`0 ${m + 4}px ${Math.round(10 * sc + 4)}px rgba(0,0,0,.55)`);
+  } else if (k === 'prism') {
+    const m = Math.max(1, Math.round(d * 1.6 * sc)) + Math.round(r);
+    const c0 = hexMix(hl, '#000000', 0.25);
+    for (let i = 1; i <= m; i++) out.push(`${(i * 0.8).toFixed(1)}px ${(i * 0.8).toFixed(1)}px 0 ${mixc(c0, '#05070b', i / m)}`);
+    if (!lite) out.push(`${m}px ${m + 6}px ${Math.round(12 * sc + 4)}px rgba(0,0,0,.5)`);
+  } else if (k === 'cinema') {
+    const m = Math.max(2, Math.round(d * 2.6 * sc)) + Math.round(r);
+    for (let i = 1; i <= m; i++) out.push(`${(-i * 0.3).toFixed(1)}px ${(i * 0.9).toFixed(1)}px 0 ${mixc('#9a6b1d', '#120d03', i / m, (1 - 0.8 * (i / m)).toFixed(2))}`);
+    if (!lite) out.push(`0 0 ${Math.round(26 * sc + 6)}px rgba(255,196,80,.35)`);
+  } else { // viral
+    const a = d * 0.45 * sc, b = d * 0.9 * sc;
+    out.push(`${(a * 0.5).toFixed(1)}px ${(a * 0.6).toFixed(1)}px 0 ${mixc(hl, '#000000', 0.55)}`);
+    out.push(`${a.toFixed(1)}px ${(a * 1.2).toFixed(1)}px 0 #000`);
+    out.push(`${b.toFixed(1)}px ${(b * 1.15).toFixed(1)}px 0 #000`);
+  }
+  return out.join(',');
+}
 
 function applyStyle() {
   const lite = S.lowRam || (OVERLAY && S.safeObs);
   const fam = S.localFont.trim() ? `"${S.localFont.trim().replace(/["\\]/g, '')}", "${S.font}"` : `"${S.font}"`;
   const st = capBox.style;
+  const w = OVERLAY ? window.innerWidth : canvas.clientWidth;
+  const sc = w / REF_W;
   st.setProperty('--cap-font', fam);
   st.setProperty('--size', S.size);
   st.setProperty('--weight', S.weight);
   st.setProperty('--tc', rgba(S.textColor, S.textAlpha));
+  st.setProperty('--tcs', S.textColor);
   st.setProperty('--hl', S.highlightColor);
   st.setProperty('--sc', S.strokeOn ? rgba(S.strokeColor, S.strokeAlpha) : 'transparent');
+  st.setProperty('--oc', rgba(S.strokeColor, S.strokeAlpha));
   st.setProperty('--sw', S.strokeOn ? S.strokeWidth : 0);
   st.setProperty('--bc', rgba(S.boxColor, S.boxAlpha));
+  st.setProperty('--bcs', S.boxColor);
   st.setProperty('--depth', S.depth);
+  st.setProperty('--subsize', S.subSize);
+  st.setProperty('--subc', S.subColor);
+  st.setProperty('--back', backStack(sc, lite));
   const just = { left: 'flex-start', center: 'center', right: 'flex-end' }[S.align] || 'center';
   st.setProperty('--just', just);
   st.setProperty('--ta', S.align);
-  const w = OVERLAY ? window.innerWidth : canvas.clientWidth;
-  st.setProperty('--scale', (w / REF_W).toFixed(4));
+  st.setProperty('--scale', sc.toFixed(4));
   st.left = S.x + '%';
   st.top = S.y + '%';
   const tx = { left: '0', center: '-50%', right: '-100%' }[S.align] || '-50%';
@@ -118,41 +171,141 @@ function applyStyle() {
     $('#stFont').textContent = S.localFont.trim() || S.font;
     $('#stAnim').textContent = ANIM_NAMES[S.anim] || S.anim;
     $('#posPill').textContent = `Click / drag freely • X: ${S.x}% Y: ${S.y}%`;
-    $('#hud').textContent = `CHUNK ${S.maxWords}W • ${S.lines}-LINE`;
+    $('#hud').textContent = `CHUNK ${S.maxWords}W • ${S.lines}-LINE${S.dual ? ' • DUAL' : ''}`;
   }
 }
 
+/* ------------------------------------------------------------------ entry animations (Web Animations API)
+   Every animation ends on an identity frame, so the CSS (active-word states, 3D tilt…) is never fought.
+   Motion blur: isotropic CSS blur() for scale moves, directional SVG feGaussianBlur for slides/whips,
+   stepping down to zero as the word settles — this is what makes the movement read as smooth. */
+const BLUR_LEVELS = 7;
+(function mountBlurFilters() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
+  const defs = document.createElementNS(NS, 'defs');
+  for (const ax of ['x', 'y']) {
+    for (let i = 1; i <= BLUR_LEVELS; i++) {
+      const f = document.createElementNS(NS, 'filter');
+      f.id = `kss-b${ax}${i}`;
+      f.setAttribute('x', '-70%'); f.setAttribute('y', '-70%'); f.setAttribute('width', '240%'); f.setAttribute('height', '240%');
+      f.setAttribute('color-interpolation-filters', 'sRGB');
+      const g = document.createElementNS(NS, 'feGaussianBlur');
+      const sd = (i * 1.6).toFixed(1);
+      g.setAttribute('stdDeviation', ax === 'x' ? `${sd} 0` : `0 ${sd}`);
+      f.appendChild(g); defs.appendChild(f);
+    }
+  }
+  svg.appendChild(defs);
+  (document.body || document.documentElement).appendChild(svg);
+})();
+
+// B(axis, fraction, maxLevel) → CSS filter value
+const B = (ax, k, m) => {
+  const lv = Math.round(k * m);
+  if (lv <= 0) return 'none';
+  return ax === 'i' ? `blur(${(lv * 1.2).toFixed(1)}px)` : `url(#kss-b${ax}${lv})`;
+};
+const OUT = 'cubic-bezier(.16,1,.3,1)', IN = 'cubic-bezier(.5,0,.9,.5)', EO = 'ease-out';
+const ANIMS = {
+  jelly: { dur: 700, f: (m) => [
+    { offset: 0, transform: 'scale(.15,.15)', opacity: 0, filter: B('i', 1, m), easing: EO },
+    { offset: .3, transform: 'scale(1.32,.76)', opacity: 1, filter: B('i', .5, m), easing: EO },
+    { offset: .5, transform: 'scale(.88,1.15)', filter: B('i', .3, m), easing: EO },
+    { offset: .7, transform: 'scale(1.06,.96)', filter: B('i', .12, m), easing: EO },
+    { offset: .86, transform: 'scale(.99,1.01)', filter: 'none', easing: EO },
+    { offset: 1, transform: 'scale(1,1)', opacity: 1, filter: 'none' }] },
+  bounce: { dur: 760, f: (m) => [
+    { offset: 0, transform: 'translateY(-1.6em) scale(.9,1.22)', opacity: 0, filter: B('y', 1, m), easing: IN },
+    { offset: .4, transform: 'translateY(0) scale(1.14,.8)', opacity: 1, filter: B('y', .6, m), easing: EO },
+    { offset: .57, transform: 'translateY(-.36em) scale(.96,1.07)', filter: B('y', .45, m), easing: IN },
+    { offset: .74, transform: 'translateY(0) scale(1.05,.95)', filter: B('y', .2, m), easing: EO },
+    { offset: .87, transform: 'translateY(-.1em) scale(1,1)', filter: B('y', .08, m), easing: IN },
+    { offset: 1, transform: 'translateY(0)', opacity: 1, filter: 'none' }] },
+  pop: { dur: 420, f: (m) => [
+    { offset: 0, transform: 'scale(.3)', opacity: 0, filter: B('i', 1, m), easing: OUT },
+    { offset: .55, transform: 'scale(1.2)', opacity: 1, filter: B('i', .3, m), easing: EO },
+    { offset: 1, transform: 'scale(1)', opacity: 1, filter: 'none' }] },
+  slide: { dur: 520, f: (m) => [
+    { offset: 0, transform: 'translateY(.95em)', opacity: 0, filter: B('y', 1, m), easing: OUT },
+    { offset: .25, transform: 'translateY(.4em)', opacity: .9, filter: B('y', .6, m), easing: OUT },
+    { offset: .55, transform: 'translateY(.1em)', opacity: 1, filter: B('y', .28, m), easing: OUT },
+    { offset: .8, transform: 'translateY(.02em)', filter: B('y', .1, m), easing: OUT },
+    { offset: 1, transform: 'translateY(0)', opacity: 1, filter: 'none' }] },
+  whip: { dur: 560, f: (m) => [
+    { offset: 0, transform: 'translateX(-1.7em) skewX(-22deg)', opacity: 0, filter: B('x', 1, m), easing: OUT },
+    { offset: .3, transform: 'translateX(-.5em) skewX(-10deg)', opacity: 1, filter: B('x', .65, m), easing: OUT },
+    { offset: .6, transform: 'translateX(.1em) skewX(4deg)', filter: B('x', .25, m), easing: OUT },
+    { offset: .82, transform: 'translateX(-.03em) skewX(-1.2deg)', filter: B('x', .08, m), easing: OUT },
+    { offset: 1, transform: 'translateX(0) skewX(0)', opacity: 1, filter: 'none' }] },
+  zoom: { dur: 680, f: (m) => [
+    { offset: 0, transform: 'scale(2.5)', opacity: 0, filter: B('i', 1, m), easing: OUT },
+    { offset: .35, transform: 'scale(1.35)', opacity: 1, filter: B('i', .55, m), easing: OUT },
+    { offset: .7, transform: 'scale(.97)', filter: B('i', .15, m), easing: OUT },
+    { offset: 1, transform: 'scale(1)', opacity: 1, filter: 'none' }] },
+  flip: { dur: 680, f: (m) => [
+    { offset: 0, transform: 'perspective(500px) rotateX(-95deg) translateY(.25em)', opacity: 0, filter: B('y', .9, m), easing: OUT },
+    { offset: .45, transform: 'perspective(500px) rotateX(18deg)', opacity: 1, filter: B('y', .4, m), easing: OUT },
+    { offset: .72, transform: 'perspective(500px) rotateX(-6deg)', filter: B('y', .12, m), easing: OUT },
+    { offset: 1, transform: 'perspective(500px) rotateX(0deg)', opacity: 1, filter: 'none' }] },
+};
+function playEntry(n) {
+  if (!n.animate || REDUCED) return;
+  const def = ANIMS[S.anim] || ANIMS.jelly;
+  const m = S.lowRam ? 0 : Math.round((S.motionBlur / 100) * BLUR_LEVELS);
+  n.animate(def.f(m), { duration: def.dur, fill: 'backwards' });
+}
+function playSub() {
+  if (!subEl.animate || REDUCED) return;
+  const m = S.lowRam ? 0 : Math.round((S.motionBlur / 100) * BLUR_LEVELS);
+  subEl.animate([
+    { opacity: 0, transform: 'translateY(.45em)', filter: B('y', 1, m), easing: OUT },
+    { opacity: 1, transform: 'translateY(0)', filter: 'none' }], { duration: 380, fill: 'backwards' });
+}
+
 /* ------------------------------------------------------------------ caption rendering */
-let cur = { words: [], active: -1, c: 0 };
+let cur = { words: [], active: -1, c: 0, sub: '' };
 let domWords = [];
 let lineEls = [];
 
-capBox.addEventListener('animationend', (e) => { if (e.target.classList) e.target.classList.remove('new'); });
+function renderSub() {
+  const sub = S.dual && !isEmpty ? (cur.sub || '') : '';
+  if (subTxt.textContent === sub) return;
+  const was = !subTxt.textContent;
+  subTxt.textContent = sub;
+  subEl.hidden = !sub;
+  if (sub && was) playSub();
+}
 
 function renderCaption(c) {
-  cur = c || { words: [], active: -1, c: 0 };
+  cur = c || { words: [], active: -1, c: 0, sub: '' };
   const words = cur.words || [];
   const wasEmpty = isEmpty;
   isEmpty = words.length === 0;
 
   if (isEmpty) {
     domWords = []; lineEls = [];
-    if (OVERLAY) capBox.textContent = '';
-    else capBox.textContent = 'Drag me • press Test Phrase';
+    mainEl.textContent = OVERLAY ? '' : 'Drag me • press Test Phrase';
+    renderSub();
     if (wasEmpty !== isEmpty || !OVERLAY) applyStyle();
     return;
   }
-  if (wasEmpty) { capBox.textContent = ''; applyStyle(); }
+  if (wasEmpty) { mainEl.textContent = ''; lineEls = []; applyStyle(); }
 
   const per = Math.max(1, Math.ceil(S.maxWords / S.lines));
+  const fresh = [];
   const nodes = words.map((t, i) => {
     let n = domWords[i];
     if (!n || n.dataset.c !== String(cur.c)) {
       n = document.createElement('span');
-      n.className = 'w new';
+      n.className = 'w';
       n.dataset.c = String(cur.c);
+      fresh.push(n);
     }
-    if (n.textContent !== t) n.textContent = t;
+    if (n.textContent !== t) { n.textContent = t; n.dataset.t = t; }
     n.classList.toggle('on', i === cur.active);
     n.classList.toggle('hl', !!S.hl);
     n.classList.toggle('caps', !!S.caps);
@@ -164,7 +317,7 @@ function renderCaption(c) {
   while (lineEls.length < lineCount) {
     const d = document.createElement('div');
     d.className = 'cap-line';
-    capBox.appendChild(d);
+    mainEl.appendChild(d);
     lineEls.push(d);
   }
   while (lineEls.length > lineCount) lineEls.pop().remove();
@@ -173,6 +326,8 @@ function renderCaption(c) {
     slice.forEach((n, j) => { if (line.children[j] !== n) line.insertBefore(n, line.children[j] || null); });
     while (line.children.length > slice.length) line.lastElementChild.remove();
   });
+  fresh.forEach(playEntry); // after insertion, same frame → no un-animated flash
+  renderSub();
 }
 
 /* ------------------------------------------------------------------ caption session (dashboard) */
@@ -209,16 +364,70 @@ function canonFiller(w) {
   return 'hmmm';
 }
 function splitWords(text) {
-  text = applyDict(text.replace(LAUGH_RE, 'HAHAHA'));
+  text = applyDict(text.replace(LAUGH_RE, 'HAHAHA')).replace(/[-_=~*.·•]{3,}/g, ' '); // recognizer sometimes emits "-----" runs
   // drop tokens with no letter/digit at all (e.g. "-----" the recognizer can emit for unclear audio)
   return text.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).flatMap((w) => {
     const bare = w.replace(/[.,!?;:"'()…-]/g, '');
     if (FILLER.test(bare)) return P.showFillers ? [canonFiller(bare)] : [];
-    return [w];
+    return [w.length > 26 ? w.slice(0, 26) : w];
   });
 }
 
-function emitCaption(force) {
+/* ---- dual subtitle: translate the words currently on screen (debounced, cached) */
+const subCache = new Map();
+let subTimer = null, subLast = { c: -1, out: '' }, subWarned = false;
+const translators = {};
+function subLangs() {
+  const src = micOn && curLang ? curLang : 'ms';
+  let tgt = P.translateTo;
+  if (tgt === src) tgt = src === 'ms' ? 'en' : 'ms';
+  return { src, tgt };
+}
+async function translateText(text, src, tgt) {
+  if ('Translator' in self) { // built-in on-device translator, only if the model is already installed
+    try {
+      const key = src + tgt;
+      if (!translators[key]) {
+        const av = await self.Translator.availability({ sourceLanguage: src, targetLanguage: tgt });
+        if (av !== 'available') throw new Error('na');
+        translators[key] = await self.Translator.create({ sourceLanguage: src, targetLanguage: tgt });
+      }
+      return await translators[key].translate(text);
+    } catch { /* fall through to the online translator */ }
+  }
+  try {
+    const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${src}&tl=${tgt}&dt=t&q=${encodeURIComponent(text)}`);
+    if (r.ok) { const j = await r.json(); const out = (j[0] || []).map((x) => x[0]).join('').trim(); if (out) return out; }
+  } catch { /* try next */ }
+  try {
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${src}|${tgt}`);
+    if (r.ok) { const j = await r.json(); const out = j && j.responseData && j.responseData.translatedText; if (out) return String(out).trim(); }
+  } catch { /* give up */ }
+  return null;
+}
+function queueSub(text, c) {
+  clearTimeout(subTimer);
+  subTimer = setTimeout(async () => {
+    const { src, tgt } = subLangs();
+    const out = await translateText(text, src, tgt);
+    if (!out) {
+      if (!subWarned) { subWarned = true; toast('Translation unavailable (no internet?). The second line will stay empty.'); }
+      return;
+    }
+    subCache.set(tgt + '|' + text, out);
+    if (subCache.size > 400) subCache.delete(subCache.keys().next().value);
+    subLast = { c, out };
+    if (chunkText() === text) emitCaption(true, true);
+  }, 200);
+}
+function chunkText() {
+  const vis = session.words.slice(session.offset);
+  if (!vis.length) return '';
+  const N = S.maxWords;
+  return vis.slice(Math.floor((vis.length - 1) / N) * N).join(' ');
+}
+
+function emitCaption(force, keepTimer) {
   const vis = session.words.slice(session.offset);
   const N = S.maxWords;
   let chunk = [], active = -1, c = 0;
@@ -227,13 +436,21 @@ function emitCaption(force) {
     chunk = vis.slice(c * N);
     active = chunk.length - 1;
   }
-  const data = { words: chunk, active, c };
+  let sub = '';
+  if (S.dual && chunk.length) {
+    const text = chunk.join(' ');
+    const k = subLangs().tgt + '|' + text;
+    if (subCache.has(k)) sub = subCache.get(k);
+    else { sub = subLast.c === c ? subLast.out : ''; queueSub(text, c); }
+  }
+  const data = { words: chunk, active, c, sub };
   const key = JSON.stringify(data);
   if (!force && key === lastEmitted) return;
   lastEmitted = key;
   renderCaption(data);
   send('caption', data);
 
+  if (keepTimer) return;
   clearTimeout(clearTimer);
   if (chunk.length) clearTimer = setTimeout(clearCaptions, P.autoClear * 1000);
 }
@@ -289,7 +506,9 @@ function settingsChanged() {
   renderCaption(cur);
   syncControls();
   queueSettingsSend();
+  if (S.dual !== lastDual) { lastDual = S.dual; emitCaption(true, true); }
 }
+let lastDual = S.dual;
 function prefsChanged() { save('kss.prefs', P); syncControls(); }
 
 /* ---- control binding */
@@ -312,7 +531,7 @@ function syncControls() {
   });
   $$('[data-out]').forEach((o) => {
     const k = o.dataset.out;
-    const u = ['textAlpha', 'boxAlpha', 'strokeAlpha', 'x', 'y'].includes(k) ? '%' : (['size', 'strokeWidth', 'depth'].includes(k) ? 'px' : '');
+    const u = ['textAlpha', 'boxAlpha', 'strokeAlpha', 'x', 'y', 'motionBlur', 'subSize'].includes(k) ? '%' : (['size', 'strokeWidth', 'depth'].includes(k) ? 'px' : '');
     o.textContent = (k === 'maxWords' ? S[k] + ' words' : S[k] + u);
   });
   $$('#alignSeg button').forEach((b) => b.classList.toggle('on', b.dataset.align === S.align));
@@ -325,8 +544,8 @@ function syncControls() {
   canvas.classList.add('bg-' + P.bg);
   $$('#langSeg button').forEach((b) => b.classList.toggle('on', P.langs.includes(b.dataset.lang)));
   $('#langSum').textContent = LANG_ORDER.filter((l) => P.langs.includes(l)).map((l) => l.toUpperCase()).join(' + ');
-  $('#autoTranslate').checked = P.autoTranslate;
-  $('#translateTarget').hidden = !P.autoTranslate;
+  $('#translateTarget').hidden = !S.dual;
+  $('#subHint').hidden = !S.dual;
   $('#translateTo').value = P.translateTo;
   $('#autoClear').value = P.autoClear;
   $('#clearOut').textContent = Number(P.autoClear).toFixed(1) + 's';
@@ -430,7 +649,7 @@ canvas.addEventListener('pointercancel', endDrag);
 if ('ResizeObserver' in window) new ResizeObserver(applyStyle).observe(canvas);
 
 /* ---- overlay link */
-const overlayUrl = `${location.origin.startsWith('http') ? location.origin : 'http://localhost:3000'}/?overlay=true`;
+const overlayUrl = `${location.origin.startsWith('http') ? location.origin : 'http://localhost:3000'}/overlay`;
 $('#overlayUrl').value = overlayUrl;
 $('#copyUrlBtn').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(overlayUrl); toast('Overlay link copied'); }
@@ -480,10 +699,10 @@ function updateAir() {
 
 /* ================================================================== test simulation */
 const PHRASES = [
-  'Welcome to the live stream, thanks for watching everyone',
   'Selamat datang ke siaran langsung kami hari ini',
   'Jangan lupa tekan butang suka dan ikuti saya',
-  'This is a kinetic subtitle test with bouncy words',
+  'Hari ini kita akan cuba sesuatu yang baru, korang mesti suka',
+  'Terima kasih sebab sentiasa support saya',
 ];
 let phraseIdx = 0, simTimer = null;
 function runSim(text) {
@@ -531,7 +750,7 @@ function setLiveText() {
 }
 
 function rebuild() {
-  const text = segs.map((s, i) => (s.final && translated[i] != null ? translated[i] : s.t)).slice(skipSegs).join(' ');
+  const text = segs.map((s) => s.t).slice(skipSegs).join(' ');
   session.words = baseWords.concat(splitWords(text));
   emitCaption();
 }
@@ -619,40 +838,9 @@ function onFinal(i, text, conf) {
     rotateNext = true;
     stopRecOnly();
   }
-  if (P.autoTranslate && curLang && curLang !== P.translateTo) {
-    const src = curLang;
-    translate(text, src, P.translateTo).then((out) => { if (out) { translated[i] = out; rebuild(); } });
-  }
 }
 
-/* ---- translation (Chrome built-in Translator API when available) */
-const translators = {};
-let translateWarned = false;
-async function translate(text, src, tgt) {
-  try {
-    const key = src + tgt;
-    if (!translators[key]) {
-      const av = await self.Translator.availability({ sourceLanguage: src, targetLanguage: tgt });
-      if (av === 'unavailable') throw new Error('pair');
-      translators[key] = await self.Translator.create({ sourceLanguage: src, targetLanguage: tgt });
-    }
-    return await translators[key].translate(text);
-  } catch {
-    if (!translateWarned) { translateWarned = true; toast(`Translation ${src.toUpperCase()}→${tgt.toUpperCase()} unavailable in this browser; showing original text.`); }
-    return null;
-  }
-}
-$('#autoTranslate').addEventListener('change', (e) => {
-  if (e.target.checked && !('Translator' in self)) {
-    e.target.checked = false;
-    toast('Auto Translate needs the built-in Translator API (recent Chrome desktop).');
-    return;
-  }
-  translateWarned = false;
-  P.autoTranslate = e.target.checked;
-  prefsChanged();
-});
-$('#translateTo').addEventListener('change', (e) => { P.translateTo = e.target.value; translateWarned = false; prefsChanged(); });
+$('#translateTo').addEventListener('change', (e) => { P.translateTo = e.target.value; subCache.clear(); subWarned = false; prefsChanged(); emitCaption(true, true); });
 
 /* ---- mic level meter */
 /* ---- sound-event detection: laughter + sustained "uhh" (audio heuristics, experimental).
@@ -834,7 +1022,7 @@ function toggleRec() {
     }).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([out], { type: 'text/plain' }));
-    a.download = `kinetic-subtitles-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.srt`;
+    a.download = `sparkle-subtitles-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.srt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     toast('Saved .srt file');

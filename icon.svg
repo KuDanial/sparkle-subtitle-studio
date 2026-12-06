@@ -4,11 +4,14 @@
       <stop offset="0" stop-color="#22d3ee"/>
       <stop offset="1" stop-color="#a78bfa"/>
     </linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dff7ff"/>
+    </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <rect x="16" y="11" width="9" height="33" rx="2.5" fill="#04141a"/>
-  <polygon points="27,28 40,11 51,11 35,30" fill="#04141a"/>
-  <polygon points="35,26 51,45 40,45 27,33" fill="#04141a"/>
-  <rect x="11" y="50" width="24" height="6" rx="3" fill="#04141a" opacity=".38"/>
-  <rect x="39" y="50" width="14" height="6" rx="3" fill="#b6f23c"/>
+  <path d="M30 8 C31.6 21 34.5 24.4 48 26 C34.5 27.6 31.6 31 30 44 C28.4 31 25.5 27.6 12 26 C25.5 24.4 28.4 21 30 8Z" fill="url(#s)"/>
+  <path d="M49 34 C49.7 39.6 51 40.9 56 41.5 C51 42.1 49.7 43.4 49 49 C48.3 43.4 47 42.1 42 41.5 C47 40.9 48.3 39.6 49 34Z" fill="#b6f23c"/>
+  <rect x="11" y="52" width="26" height="5" rx="2.5" fill="#04141a" opacity=".4"/>
+  <rect x="40" y="52" width="13" height="5" rx="2.5" fill="#04141a" opacity=".75"/>
 </svg>
