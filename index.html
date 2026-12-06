@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinetic Subtitle Studio v1.2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Comic+Neue:wght@400;700&family=Fredoka:wght@400;600;700&family=Montserrat:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+<script>
+  // Decide mode before first paint so the overlay never flashes UI.
+  (function () {
+    var p = new URLSearchParams(location.search).get('overlay');
+    if (p === 'true' || p === '1') document.documentElement.classList.add('overlay-mode');
+  })();
+</script>
+</head>
+<body>
+
+<!-- ============ CLEAN OVERLAY LAYER (also used inside the preview canvas) ============ -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-icon" src="icon.svg" alt="" width="42" height="42">
+      <div>
+        <div class="brand-title">KINETIC <span>Subtitle Studio</span> <em>v1.2.0</em></div>
+        <div class="statusline">
+          <span class="live-dot"></span><b>PROGRAM OUTPUT</b>
+          <span class="sep">|</span> Font: <b id="stFont">—</b>
+          <span class="sep">|</span> Anim: <b id="stAnim">—</b>
+          <span class="sep">|</span> Lang: <b id="stLang">—</b>
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="airBadge" class="badge off">OFFLINE</span>
+      <button class="btn ghost" id="themeBtn" title="Cycle UI accent color"><span class="theme-ico"></span>Theme</button>
+      <button class="btn ghost" id="helpBtn">Help</button>
+      <button class="btn primary" id="launchOverlay">Launch Clean Overlay ↗</button>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- LEFT: preview + controls -->
+    <section class="left">
+
+      <div class="panel preview-panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="sq"></span>PREVIEW</div>
+          <div class="toolbar">
+            <button class="chip toggle on" id="freePosBtn" title="Allow dragging the caption freely">FREE POSITION</button>
+            <button class="chip toggle" id="lowRamBtn" title="Disables blur, glow and heavy shadows">LOW RAM</button>
+            <div class="seg" id="bgSeg">
+              <button data-bg="alpha" class="on">ALPHA</button>
+              <button data-bg="dark">DARK</button>
+              <button data-bg="green">GREEN</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="canvas" class="canvas bg-alpha">
+          <div class="pos-pill" id="posPill">Click / drag freely • X: 50% Y: 78%</div>
+          <div class="guide v" id="guideV"></div>
+          <div class="guide h" id="guideH"></div>
+          <div id="capBox" class="cap-box"></div>
+          <button class="btn mini test-btn" id="testPhraseBtn">▶ Test Phrase</button>
+          <div class="hud" id="hud">CHUNK 5W • 2-LINE</div>
+        </div>
+      </div>
+
+      <div class="controls">
+
+        <!-- 01 -->
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">01 / MOTION &amp; LAYOUT</div>
+            <button class="link" id="resetBtn">Reset</button>
+          </div>
+
+          <label class="lbl">Quick Presets</label>
+          <div class="row">
+            <select id="presetSelect"></select>
+          </div>
+          <div class="row gap">
+            <button class="chip" data-preset-slot="0">Preset 1</button>
+            <button class="chip" data-preset-slot="1">Preset 2</button>
+            <button class="chip" data-preset-slot="2">Preset 3</button>
+            <button class="chip accent" id="savePresetBtn">+ Save Preset</button>
+          </div>
+
+          <label class="lbl">Animation</label>
+          <select data-key="anim">
+            <option value="jelly">Elastic Jelly</option>
+            <option value="bounce">Elastic Bounce</option>
+            <option value="pop">Pop Scale</option>
+            <option value="slide">Slide Up</option>
+          </select>
+
+          <label class="lbl">Display Style</label>
+          <select data-key="display">
+            <option value="sticker">Sticker Box</option>
+            <option value="stabilo">Highlight Stabilo</option>
+            <option value="karaoke">Karaoke Color</option>
+            <option value="outline">Outline Pop</option>
+          </select>
+
+          <label class="lbl">Text Alignment</label>
+          <div class="seg full" id="alignSeg">
+            <button data-align="left">Left</button>
+            <button data-align="center" class="on">Center</button>
+            <button data-align="right">Right</button>
+          </div>
+
+          <label class="lbl">Words per chunk <output data-out="maxWords"></output></label>
+          <input type="range" data-key="maxWords" min="1" max="7" step="1">
+
+          <label class="lbl">Max lines</label>
+          <div class="seg full" id="linesSeg">
+            <button data-lines="1">1</button>
+            <button data-lines="2">2</button>
+            <button data-lines="3">3</button>
+          </div>
+
+          <div class="row gap wrap tgl-row">
+            <button class="chip toggle" data-toggle="hl">Highlight</button>
+            <button class="chip toggle" data-toggle="caps">CAPS</button>
+            <button class="chip toggle" data-toggle="strokeOn">Stroke</button>
+          </div>
+        </div>
+
+        <!-- 02 -->
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">02 / TYPOGRAPHY</div>
+            <button class="link" id="syncFontBtn" title="Reads installed fonts (Chrome/Edge, asks permission)">Sync Local Fonts</button>
+          </div>
+
+          <label class="lbl">Font Family</label>
+          <select data-key="font">
+            <option value="Bangers">Bangers — Comic Pop-Up</option>
+            <option value="Anton">Anton — Tall Impact</option>
+            <option value="Fredoka">Fredoka — Rounded</option>
+            <option value="Montserrat">Montserrat ExtraBold</option>
+            <option value="Comic Neue">Comic Neue</option>
+          </select>
+
+          <label class="lbl">Local Font Name (Manual)</label>
+          <input type="text" data-key="localFont" list="localFonts" placeholder="e.g. Komika Axis, Impact, SF Pro…" autocomplete="off" spellcheck="false">
+          <datalist id="localFonts"></datalist>
+
+          <label class="lbl">Size <output data-out="size"></output></label>
+          <input type="range" data-key="size" min="24" max="96" step="1">
+
+          <label class="lbl">Weight <output data-out="weight"></output></label>
+          <input type="range" data-key="weight" min="400" max="900" step="100">
+
+          <label class="lbl">Stroke width <output data-out="strokeWidth"></output></label>
+          <input type="range" data-key="strokeWidth" min="0" max="16" step="1">
+
+          <label class="lbl">Depth (shadow) <output data-out="depth"></output></label>
+          <input type="range" data-key="depth" min="0" max="16" step="1">
+        </div>
+
+        <!-- 03 -->
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">03 / COLOR &amp; OUTPUT</div>
+          </div>
+
+          <label class="lbl">Color Preset</label>
+          <select id="colorPreset">
+            <option value="custom">Custom</option>
+            <option value="lime">Lime Sticker</option>
+            <option value="yellow">Stabilo Yellow</option>
+            <option value="cyan">Cyber Cyan</option>
+            <option value="pink">Hot Pink</option>
+            <option value="mono">White Mono</option>
+          </select>
+
+          <div class="colors">
+            <label>Text<input type="color" data-key="textColor"></label>
+            <label>Highlight<input type="color" data-key="highlightColor"></label>
+            <label>Stroke<input type="color" data-key="strokeColor"></label>
+            <label>Box<input type="color" data-key="boxColor"></label>
+          </div>
+
+          <label class="lbl">Text opacity (0 = hollow) <output data-out="textAlpha"></output></label>
+          <input type="range" data-key="textAlpha" min="0" max="100" step="1">
+          <label class="lbl">Box opacity <output data-out="boxAlpha"></output></label>
+          <input type="range" data-key="boxAlpha" min="0" max="100" step="1">
+          <label class="lbl">Stroke opacity <output data-out="strokeAlpha"></output></label>
+          <input type="range" data-key="strokeAlpha" min="0" max="100" step="1">
+
+          <div class="subpanel">
+            <div class="sub-title">MAIN POSITION (X / Y)</div>
+            <label class="lbl">X <output data-out="x"></output></label>
+            <input type="range" data-key="x" min="0" max="100" step="1">
+            <label class="lbl">Y <output data-out="y"></output></label>
+            <input type="range" data-key="y" min="0" max="100" step="1">
+          </div>
+
+          <div class="subpanel">
+            <div class="sub-title ok">● SAFE OBS (ANTI-CRASH)</div>
+            <label class="switch-row"><span>Simplify overlay effects</span><input type="checkbox" data-key="safeObs" class="switch"></label>
+            <label class="lbl">Overlay link</label>
+            <div class="row gap">
+              <input type="text" id="overlayUrl" readonly>
+              <button class="chip accent" id="copyUrlBtn">Copy</button>
+            </div>
+            <div class="hint">OBS → Sources → Browser → paste link, set 1920×1080, Custom CSS empty. Keep this dashboard tab open.</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT: input deck -->
+    <aside class="right">
+      <div class="panel deck">
+        <div class="panel-head">
+          <div class="panel-title"><span class="sq"></span>INPUT DECK</div>
+          <div class="lang-sum" id="langSum">MS</div>
+        </div>
+
+        <div class="seg full tabs" id="srcTabs">
+          <button class="on" data-src="mic">Microphone</button>
+          <button data-src="web" title="Caption a browser tab or your whole PC's sound (YouTube, Discord, Meet)">Website/PC</button>
+          <button data-src="mix" title="Microphone + desktop sound together">Mix</button>
+        </div>
+
+        <div class="hint" id="srcHint"></div>
+        <div class="row gap">
+          <button class="btn big start" id="micBtn"><span id="micBtnText">START MIC</span><span class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="btn rec" id="recBtn" title="Record timestamps while the mic is live; stopping downloads an .srt file"><span class="rec-dot"></span>REC</button>
+        </div>
+        <div class="live-line">
+          <span id="liveText">Idle</span>
+          <span class="keepalive" id="keepAlive"></span>
+        </div>
+
+        <div class="meter-row">
+          <span class="mic-ico">MIC</span>
+          <input type="range" id="meterGain" min="50" max="300" value="100" title="Level meter sensitivity (does not change what the recognizer hears)">
+          <output id="meterGainOut">100%</output>
+        </div>
+        <div class="meter"><div id="meterFill"></div></div>
+
+        <div class="focus-row">
+          <span>Recognition language:</span>
+          <div class="seg" id="langSeg">
+            <button data-lang="ms" class="on" title="Bahasa Melayu">MS · Melayu</button>
+            <button data-lang="en" title="English (useful for English videos and calls)">EN</button>
+          </div>
+        </div>
+        <div class="hint">Malay is the default (so it's never mis-heard as English). Switch to EN only when captioning English audio.</div>
+
+        <label class="switch-row"><span>Show fillers (uhh, eee, emm…)</span><input type="checkbox" id="fillers" class="switch" autocomplete="off" checked></label>
+        <label class="switch-row"><span>Detect laughter (HAHAHA)</span><input type="checkbox" id="detLaugh" class="switch" autocomplete="off" checked></label>
+        <label class="switch-row"><span>Detect "uhhh" hold sounds</span><input type="checkbox" id="detUhh" class="switch" autocomplete="off" checked></label>
+        <div class="hint">Laughter and "uhhh" are found from the audio itself (experimental), because the speech service usually drops them.</div>
+        <label class="switch-row"><span>Auto Translate (Malay → …)</span><input type="checkbox" id="autoTranslate" class="switch"></label>
+        <div class="row gap" id="translateTarget" hidden>
+          <span class="mini-lbl">Translate to</span>
+          <select id="translateTo"><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="id">Bahasa Indonesia</option></select>
+        </div>
+
+        <label class="lbl">Auto-Clear after silence <output id="clearOut">3.0s</output></label>
+        <input type="range" id="autoClear" min="0.5" max="10" step="0.1" value="3">
+
+        <details class="dict">
+          <summary>Slang &amp; correction dictionary</summary>
+          <textarea id="dictText" rows="4" spellcheck="false" placeholder="wrong=right, one per line (phrases OK):&#10;kau orang=korang&#10;taip taip=tap tap"></textarea>
+        </details>
+
+        <div class="row gap">
+          <button class="btn half" id="testTextBtn">▶ Test Text</button>
+          <button class="btn half" id="clearBtn">✕ Clear</button>
+        </div>
+        <form class="row gap" id="sendForm" autocomplete="off">
+          <input type="text" id="sendInput" placeholder="Type a phrase to test…">
+          <button class="btn icon" type="submit" title="Send">➤</button>
+        </form>
+      </div>
+    </aside>
+
+  </main>
+</div>
+
+<!-- Caption layer used in overlay mode (full viewport) -->
+<div id="overlayStage"></div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<dialog id="helpDlg">
+  <h3>Kinetic Subtitle Studio — quick help</h3>
+  <ol>
+    <li>Use <b>Chrome</b> or <b>Edge</b> (Web Speech API). Click <b>START MIC</b> and allow the microphone.</li>
+    <li>Style the captions; drag the box in the preview to place it.</li>
+    <li>In OBS add a <b>Browser Source</b> with the overlay link (1920×1080). Transparent background is automatic.</li>
+    <li>No mic? Use <b>Test Text</b> / <b>Test Phrase</b> to preview animations.</li>
+    <li><b>Website/PC audio:</b> speech recognition only listens to the default mic, so route audio there using a virtual cable.</li>
+  </ol>
+  <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# local reference material (third-party video + screenshots)
+*.mp4
+Screenshot*.png
+node_modules/
+.claude/
+*.log
