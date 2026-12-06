@@ -1,23 +1,90 @@
-# Kinetic Subtitle Studio v1.2.0
+<h1 align="center">Kinetic Subtitle Studio — Live Caption Overlay 🎙️</h1>
 
-Real-time speech-to-text kinetic captions for OBS Studio and TikTok Live Studio.
-Malay-first recognition (English optional), animated word-by-word captions, draggable
-position, presets, and a clean transparent overlay for browser sources.
+<p align="center">
+  <img src="assets/logo.svg" alt="Kinetic Subtitle Studio logo" width="220">
+</p>
 
-## Run
+<p align="center">
+  <img src="assets/wordmark.svg" alt="Kinetic Subtitle Studio" width="640">
+</p>
 
-```
+> **Kinetic Subtitle Studio** turns your speech into animated, word-by-word captions in real time, with a clean transparent overlay for **OBS Studio** and **TikTok Live Studio**. It is Malay-first, built for creators who talk in Bahasa Melayu and slang, with zero dependencies and no build step.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.2.0-22d3ee?style=flat-square" alt="Version 1.2.0">
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A516-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 16+">
+  <img src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="Vanilla JavaScript">
+  <img src="https://img.shields.io/badge/Web%20Speech-API-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Web Speech API">
+  <img src="https://img.shields.io/badge/OBS-Browser%20Source-302E31?style=flat-square&logo=obsstudio&logoColor=white" alt="OBS Browser Source">
+  <img src="https://img.shields.io/badge/Language-Bahasa%20Melayu-a78bfa?style=flat-square" alt="Bahasa Melayu">
+</p>
+
+---
+
+## ✨ Features
+
+- **Real-time kinetic captions** — each spoken word pops in with *Elastic Jelly*, *Elastic Bounce*, *Pop Scale* or *Slide Up* animations.
+- **Four display styles** — *Sticker Box*, *Highlight Stabilo*, *Karaoke Color* and *Outline Pop*.
+- **Malay-first recognition** — Bahasa Melayu by default, English on demand, so Malay is not mis-heard as English.
+- **Slang & correction dictionary** — fix what the recogniser gets wrong, e.g. `kau orang=korang`, `taip taip=tap tap`.
+- **Fillers & laughter** — shows `uhhh` / `eee`, and detects laughter as `HAHAHA` from the audio itself *(experimental, microphone only)*.
+- **Three audio sources** — Microphone, **Website/PC** (YouTube, Discord, Google Meet) and **Mix**.
+- **Draggable preview** — click or drag the caption anywhere, with centre snap guides and live `X / Y` readout.
+- **Presets** — built-in styles, three quick slots and saved custom presets.
+- **Clean overlay** — transparent background, synced live to the dashboard.
+- **Extras** — optional Malay → English/Indonesian auto-translate, `.srt` recording, Low-RAM mode and a Safe-OBS mode.
+
+## 🚀 Quick Start
+
+```bash
 node server.js
 ```
 
-- Dashboard: http://localhost:3000/ (use **Microsoft Edge** or **Google Chrome**, not Brave)
-- OBS Browser Source: http://localhost:3000/?overlay=true (1920x1080, or 1080x1920 for vertical)
+| What | URL |
+| --- | --- |
+| Dashboard | `http://localhost:3000/` |
+| OBS overlay | `http://localhost:3000/?overlay=true` |
 
-No dependencies or build step. Keep the server and the dashboard tab running while streaming.
+1. Open the dashboard in **Microsoft Edge** or **Google Chrome** (not Brave — it blocks the speech service).
+2. Press **START MIC** and allow the microphone.
+3. Speak. Style the captions and drag them into position.
 
-## Notes
+No `npm install` is needed. Keep the server and the dashboard tab running while you stream.
 
-- Speech recognition uses the browser's online speech service.
-- Input sources: Microphone, Website/PC (tab or system audio), Mix.
-- Laughter / "uhhh" detection is audio-based and experimental (microphone source only).
-- Slang corrections (e.g. `kau orang=korang`) are editable in the Input Deck.
+## 📺 OBS / TikTok Live Studio Setup
+
+1. In OBS add a **Browser** source and paste the overlay link.
+2. Set the size to **1920×1080** (or **1080×1920** for vertical streams). The background is transparent automatically.
+3. Leave the dashboard open — it sends captions to the overlay through the local server, so it works even though OBS runs in a separate process.
+
+## 🎧 Audio Sources
+
+| Source | What it captions |
+| --- | --- |
+| **Microphone** | Your voice. Supports laughter / `uhhh` detection. |
+| **Website/PC** | A browser tab or your whole PC's sound. In the share picker choose a tab or screen and tick **Also share audio**. |
+| **Mix** | Microphone and desktop sound together. Use headphones to avoid the mic re-hearing the desktop. |
+
+## 🛠️ Tech Stack
+
+- HTML5 · CSS3 · vanilla JavaScript
+- Browser **Web Speech API** for recognition
+- **BroadcastChannel** + **Server-Sent Events** for live dashboard ↔ overlay sync
+- A zero-dependency **Node.js** server
+
+## 🧯 Troubleshooting
+
+- **"Speech service unreachable"** — use Edge or Chrome. Brave disables the speech service.
+- **Words appear late** — recognition happens in the browser's online service, so delay depends on your connection and the service, not your PC.
+- **Rojak (Malay + English)** — the browser recogniser loads one language per session. Extend the correction dictionary for common English words, or switch the language button.
+
+## 📁 Project Structure
+
+```
+├── index.html     # dashboard + overlay page
+├── styles.css     # UI and caption styles
+├── app.js         # recognition, captions, controls, sync
+├── server.js      # static server + event relay (SSE)
+├── icon.svg       # app / favicon
+└── assets/        # README logo and wordmark
+```
